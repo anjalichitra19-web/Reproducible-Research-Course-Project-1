@@ -1,0 +1,43 @@
+---
+title: "Reproducible Research - Course Project 1"
+author: "Anjali"
+date: "2026-12-18"
+output: html_document
+---
+
+## Loading and preprocessing the data
+
+```{r}
+activity <- read.csv("activity.csv")
+activity$date <- as.Date(activity$date)
+## Imputing missing values
+
+```{r}
+total_missing <- sum(is.na(activity$steps))
+total_missing
+
+activity_filled <- activity
+for (i in 1:nrow(activity_filled)) {
+  if (is.na(activity_filled$steps[i])) {
+    int <- activity_filled$interval[i]
+    activity_filled$steps[i] <- avg_pattern$avg_steps[avg_pattern$interval == int]
+  }
+}
+
+steps_per_day_filled <- activity_filled %>%
+  group_by(date) %>%
+  summarise(total_steps = sum(steps))
+
+hist(steps_per_day_filled$total_steps, main = "Total Steps per Day (Filled)", xlab = "Steps", col = "lightgreen")
+mean(steps_per_day_filled$total_steps)
+median(steps_per_day_filled$total_steps)
+activity_filled$date <- as.Date(activity_filled$date)
+activity_filled$day_type <- ifelse(weekdays(activity_filled$date) %in% c("Saturday", "Sunday"), "weekend", "weekday")
+activity_filled$day_type <- as.factor(activity_filled$day_type)
+
+avg_daytype <- activity_filled %>%
+  group_by(interval, day_type) %>%
+  summarise(avg_steps = mean(steps))
+
+library(lattice)
+xyplot(avg_steps ~ interval | day_type, data = avg_daytype, type = "l", layout = c(1, 2), xlab = "Interval", ylab = "Average Steps")
